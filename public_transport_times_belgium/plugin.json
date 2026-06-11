@@ -1,0 +1,40 @@
+{
+  "tesserae_compat": "1.x",
+  "name": "Belgian Trains (iRail)",
+  "version": "0.2.0",
+  "kind": "widget",
+  "description": "Next NMBS/SNCB train departures or arrivals for a Belgian station. Live data via the open iRail API. Pick a station name, or an iRail station ID such as BE.NMBS.008892007, per cell.",
+  "icon": "ph-train",
+  "supports": { "sizes": ["xs", "sm", "md", "lg"] },
+  "settings": [],
+  "cell_options": [
+    { "name": "station", "type": "string", "label": "Station name", "default": "Brussels-Central" },
+    { "name": "station_id", "type": "string", "label": "iRail station ID (optional)", "default": "" },
+    {
+      "name": "arrdep",
+      "type": "select",
+      "label": "Board",
+      "default": "departure",
+      "choices": [
+        { "value": "departure", "label": "Departures" },
+        { "value": "arrival", "label": "Arrivals" }
+      ]
+    },
+    {
+      "name": "lang",
+      "type": "select",
+      "label": "Language",
+      "default": "en",
+      "choices": [
+        { "value": "en", "label": "English" },
+        { "value": "nl", "label": "Dutch" },
+        { "value": "fr", "label": "French" },
+        { "value": "de", "label": "German" }
+      ]
+    },
+    { "name": "stop_label",   "type": "string", "label": "Station label (display override)", "default": "" },
+    { "name": "max_results",  "type": "number", "label": "Rows to show", "default": 5 },
+    { "name": "minutes_ahead", "type": "number", "label": "Minutes ahead", "default": 60 }
+  ],
+  "render": { "dither": "none", "needs_network": true }
+}
