@@ -47,8 +47,8 @@ function fmtMins(m, labels) {
 const I18N = {
   en: { now: "NOW", departures: "Departures", arrivals: "Arrivals", noUpcoming: "No upcoming {board}." },
   nl: { now: "NU", departures: "Vertrekken", arrivals: "Aankomsten", noUpcoming: "Geen komende {board}." },
-  fr: { now: "MAINT.", departures: "Departs", arrivals: "Arrivees", noUpcoming: "Aucun {board} a venir." },
-  de: { now: "JETZT", departures: "Abfahrten", arrivals: "Ankunfte", noUpcoming: "Keine kommenden {board}." },
+  fr: { now: "MAINT.", departures: "Départs", arrivals: "Arrivées", noUpcoming: "Aucun {board} à venir." },
+  de: { now: "JETZT", departures: "Abfahrten", arrivals: "Ankünfte", noUpcoming: "Keine kommenden {board}." },
 };
 
 function labelsFor(lang) {
@@ -94,7 +94,7 @@ export default function render(shadow, ctx) {
   }
 
   const departures = Array.isArray(data.departures) ? data.departures : [];
-  const stopName = data.stop_name || "Stop";
+  const stopName = String(data.stop_name || "Stop").split("/")[0];
   const routeType = data.route_type;
   const labels = labelsFor(data.lang);
   const boardKey = data.arrdep === "arrival" ? "arrivals" : "departures";
@@ -120,6 +120,7 @@ export default function render(shadow, ctx) {
     const isHex = typeof chipColor === "string" && chipColor.startsWith("#");
     const delayMins = Math.round(Number(d.delay_seconds || 0) / 60);
     const status = d.canceled ? "Cancelled" : delayMins > 0 ? `+${delayMins}m` : "";
+    const compactDelay = !d.canceled && delayMins > 0 ? `+${delayMins}` : "";
     const platformChanged = d.platform && d.platform_normal === false;
 
     const ring = isNext ? countdownRingSvg({ mins, color: atPlatform ? "var(--accent-3)" : "var(--accent-4)" }) : "";
@@ -137,18 +138,22 @@ export default function render(shadow, ctx) {
           ${status ? `<span class="pt-status">${escapeHtml(status)}</span>` : ""}
         </div>
         <span class="pt-mins" style="color:${minsAccent}">
-          ${escapeHtml(fmtMins(mins, labels))}
+          <span class="pt-time-main">${escapeHtml(fmtMins(mins, labels))}</span>
+          <small class="pt-delay-inline ${compactDelay ? "" : "is-empty"}">${escapeHtml(compactDelay)}</small>
           ${d.platform ? `<small class="pt-platform ${platformChanged ? "is-changed" : ""}">P${escapeHtml(d.platform)}</small>` : ""}
         </span>
       </div>`;
   }).join("");
 
   const layout = `
+    .w {
+      container-type: inline-size;
+    }
     .pt-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 7.4em;
+      grid-template-columns: minmax(0, 1fr) 5.8em;
       align-items: center;
-      gap: var(--space-2);
+      gap: var(--space-1);
       padding: var(--space-2) var(--space-3);
       border-radius: var(--radius-1);
       min-width: 0;
@@ -164,11 +169,11 @@ export default function render(shadow, ctx) {
     }
     .pt-row-lead {
       display: grid;
-      grid-template-columns: 2em 5.4em minmax(0, 1fr) auto;
+      grid-template-columns: 1.8em 4.8em minmax(0, 1fr) auto;
       align-items: center;
       flex: 1 1 auto;
       min-width: 0;
-      gap: var(--space-2);
+      gap: var(--space-1);
     }
     .pt-mode-wrap {
       position: relative;
@@ -193,7 +198,7 @@ export default function render(shadow, ctx) {
       letter-spacing: var(--ls-label);
       font-variant-numeric: tabular-nums;
       flex: 0 0 auto;
-      width: 5.4em;
+      width: 4.8em;
       justify-content: center;
       white-space: nowrap;
     }
@@ -216,7 +221,7 @@ export default function render(shadow, ctx) {
     }
     .pt-mins {
       display: grid;
-      grid-template-columns: 4.3em 2.4em;
+      grid-template-columns: 3.5em 2em;
       align-items: baseline;
       justify-content: end;
       text-align: right;
@@ -234,8 +239,149 @@ export default function render(shadow, ctx) {
       margin-left: 0;
       text-align: right;
     }
+    .pt-delay-inline {
+      display: none;
+      color: var(--accent-2);
+      font-weight: var(--fw-black);
+      font-size: .62em;
+      text-align: right;
+      min-width: 1em;
+    }
+    .pt-delay-inline.is-empty {
+      visibility: hidden;
+    }
     .pt-platform.is-changed {
       color: var(--accent-2);
+    }
+    @container (max-width: 700px) {
+      .pt-row {
+        grid-template-columns: minmax(0, 1fr) 4.9em;
+        padding-inline: var(--space-2);
+        padding-block: var(--space-1);
+        font-size: .82em;
+      }
+      .pt-row-lead {
+        grid-template-columns: 6.4em minmax(0, 1fr);
+      }
+      .pt-mode-wrap {
+        display: none;
+      }
+      .pt-route-chip {
+        width: 6.4em;
+        font-size: .72em;
+        padding-inline: 2px;
+      }
+      .pt-status {
+        display: none;
+      }
+      .pt-mins {
+        grid-template-columns: 2.2em 1.1em 1.5em;
+      }
+      .pt-delay-inline {
+        display: inline;
+      }
+      .pt-platform {
+        font-size: .62em;
+      }
+    }
+    @container (max-width: 400px) {
+      .w-title {
+        gap: var(--space-1);
+      }
+      .w-title h3 {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .w-title-meta {
+        flex: 0 0 auto;
+      }
+      .pt-row:nth-child(n+6) {
+        display: none;
+      }
+      .pt-row {
+        grid-template-columns: minmax(0, 1fr) 4.4em;
+        padding: 3px var(--space-2);
+        font-size: .7em;
+      }
+      .pt-row-lead {
+        grid-template-columns: 5.8em minmax(0, 1fr);
+      }
+      .pt-route-chip {
+        width: 5.8em;
+        font-size: .64em;
+      }
+      .pt-mins {
+        grid-template-columns: 2em 1em 1.4em;
+      }
+      .pt-delay-inline {
+        display: inline;
+      }
+      .pt-platform {
+        font-size: .58em;
+      }
+    }
+    @container (max-width: 200px) {
+      .w-title {
+        align-items: center;
+      }
+      .w-title i {
+        font-size: 1.2em;
+      }
+      .w-title h3 {
+        font-size: .72em;
+        letter-spacing: .04em;
+      }
+      .w-title-meta {
+        display: none;
+      }
+      .pt-row:nth-child(n+3) {
+        display: none;
+      }
+      .pt-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        align-items: center;
+        justify-items: center;
+        gap: 4px;
+        padding: 4px var(--space-1);
+        text-align: center;
+        background: color-mix(in oklab, var(--accent-4) 7%, transparent);
+      }
+      .pt-row-lead {
+        display: grid;
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 2px;
+        width: 100%;
+      }
+      .pt-route-chip {
+        width: auto;
+        max-width: 100%;
+        padding-inline: 6px;
+        font-size: .7em;
+      }
+      .pt-direction {
+        max-width: 100%;
+        font-size: .82em;
+        text-align: center;
+      }
+      .pt-mins {
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 4px;
+        font-size: 1.05em;
+        line-height: 1;
+      }
+      .pt-delay-inline {
+        display: inline;
+        font-size: .52em;
+      }
+      .pt-platform {
+        font-size: .45em;
+      }
     }
   `;
 
